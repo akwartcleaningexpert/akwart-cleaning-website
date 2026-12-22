@@ -325,9 +325,62 @@
         color: var(--dark);
       }
 
+      select {
+        width: 100%;
+        border: 1px solid rgba(18,59,120,0.14);
+        background: #f9fbff;
+        border-radius: 10px;
+        padding: 14px 16px;
+        font: inherit;
+        color: var(--dark);
+      }
+
+      input:focus, select:focus, textarea:focus {
+        outline: 3px solid rgba(29,79,151,0.2);
+        border-color: var(--blue-2);
+      }
+
       textarea {
         min-height: 140px;
         resize: vertical;
+      }
+
+      .form-field {
+        display: grid;
+        gap: 6px;
+      }
+
+      .form-field label {
+        color: var(--blue);
+        font-weight: 700;
+      }
+
+      .consent-field {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .consent-field input {
+        width: auto;
+        margin-top: 6px;
+      }
+
+      .form-status {
+        color: var(--blue);
+        font-weight: 700;
+      }
+
+      .form-status.error {
+        color: #a32121;
+      }
+
+      .form-trap {
+        position: absolute;
+        left: -10000px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
       }
 
       footer {
@@ -365,6 +418,7 @@
           <a href="#home">Home</a>
           <a href="#about">About</a>
           <a href="#services">Services</a>
+          <a href="#careers">Careers</a>
           <a href="#contact">Contact</a>
           <a class="btn" href="#contact">Book Now</a>
         </nav>
@@ -475,6 +529,81 @@
           </div>
         </div>
       </section>
+
+      <section class="section" id="careers">
+        <div class="container">
+          <div class="section-heading">
+            <h2>Join Our Cleaning Team</h2>
+            <p>Apply to work with A-Kwart Cleaning Expert Ltd. Tell us a little about yourself and your availability.</p>
+          </div>
+
+          <div class="contact-form-wrap">
+            <form id="job-application-form" action="https://akwart-cleaning-ai.onrender.com/api/application" method="post">
+              <div class="field-row">
+                <div class="form-field">
+                  <label for="applicant-name">Full name *</label>
+                  <input id="applicant-name" name="name" type="text" autocomplete="name" maxlength="120" required />
+                </div>
+                <div class="form-field">
+                  <label for="applicant-email">Email address *</label>
+                  <input id="applicant-email" name="email" type="email" autocomplete="email" maxlength="254" required />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="form-field">
+                  <label for="applicant-phone">Phone number *</label>
+                  <input id="applicant-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" required />
+                </div>
+                <div class="form-field">
+                  <label for="applicant-location">Town or postcode *</label>
+                  <input id="applicant-location" name="location" autocomplete="postal-code" maxlength="120" required />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="form-field">
+                  <label for="application-position">Role *</label>
+                  <select id="application-position" name="position" required>
+                    <option value="">Select a role</option>
+                    <option value="Cleaner">Cleaner</option>
+                    <option value="Team leader">Team leader</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="application-availability">Availability *</label>
+                  <select id="application-availability" name="availability" required>
+                    <option value="">Select your availability</option>
+                    <option value="Full-time">Full-time</option>
+                    <option value="Part-time">Part-time</option>
+                    <option value="Weekends">Weekends</option>
+                    <option value="Flexible">Flexible</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="application-experience">Relevant experience *</label>
+                <textarea id="application-experience" name="experience" maxlength="3000" required placeholder="Tell us about your cleaning or other relevant work experience."></textarea>
+              </div>
+
+              <label class="consent-field">
+                <input type="checkbox" name="consent" value="yes" required />
+                <span>I agree that A-Kwart Cleaning Expert Ltd may use the information I provide to assess my job application. *</span>
+              </label>
+
+              <div class="form-trap" aria-hidden="true">
+                <label for="application-website">Leave this field empty</label>
+                <input id="application-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <button class="btn" type="submit">Send Job Application</button>
+              <p class="form-status" id="application-status" role="status" aria-live="polite" hidden></p>
+            </form>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer>
@@ -490,5 +619,43 @@
         </div>
       </div>
     </footer>
+    <script>
+      const applicationForm = document.getElementById('job-application-form');
+      const applicationStatus = document.getElementById('application-status');
+
+      applicationForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const submitButton = applicationForm.querySelector('button[type="submit"]');
+        const originalButtonText = submitButton.textContent;
+        submitButton.disabled = true;
+        submitButton.textContent = 'Sending...';
+        applicationStatus.hidden = false;
+        applicationStatus.classList.remove('error');
+        applicationStatus.textContent = 'Sending your application...';
+
+        try {
+          const response = await fetch(applicationForm.action, {
+            method: 'POST',
+            body: new URLSearchParams(new FormData(applicationForm))
+          });
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            throw new Error(result.error || 'Your application could not be sent. Please try again.');
+          }
+
+          applicationStatus.textContent = result.message;
+          applicationForm.reset();
+        } catch (error) {
+          console.error('Job application submission failed:', error);
+          applicationStatus.classList.add('error');
+          applicationStatus.textContent = error.message || 'Your application could not be sent. Please try again.';
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = originalButtonText;
+        }
+      });
+    </script>
   </body>
 </html>
